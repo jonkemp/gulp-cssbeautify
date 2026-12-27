@@ -1,74 +1,63 @@
-/* eslint-disable */
-/* global describe, it */
-
-const should = require('should');
+const assert = require('assert').strict;
+const { once } = require('events');
+const fs = require('fs');
 const path = require('path');
-const gulp = require('gulp');
 const Vinyl = require('vinyl');
-const es = require('event-stream');
 const beautify = require('../index');
 const cssbeautify = require('cssbeautify');
 
-function compare(input, options, done) {
+async function compare(input, options) {
     const stream = beautify(options);
-    const fakeFile = new Vinyl({
+    const file = new Vinyl({
         path: '/test/fixture/file.css',
         cwd: '/test/',
         base: '/test/fixture/',
         contents: Buffer.from(input.join('\n'))
     });
+    const expected = cssbeautify(String(file.contents), options);
+    const result = once(stream, 'data');
 
-    const expected = cssbeautify(String(fakeFile.contents), options);
+    stream.end(file);
+    const [ output ] = await result;
 
-    stream.on('error', done);
-
-    stream.on('data', newFile => {
-        should.exist(newFile);
-        should.exist(newFile.path);
-        should.exist(newFile.relative);
-        should.exist(newFile.contents);
-
-        newFile.path.should.equal('/test/fixture/file.css');
-        newFile.relative.should.equal('file.css');
-        String(newFile.contents).should.equal(expected);
-        done();
-    });
-
-    stream.write(fakeFile);
+    assert.equal(output.path, path.normalize('/test/fixture/file.css'));
+    assert.equal(output.relative, 'file.css');
+    assert(Buffer.isBuffer(output.contents));
+    assert.equal(String(output.contents), expected);
 }
 
-describe('gulp-cssbeautify', () => {
-    it('should let null files pass through', done => {
+function suite(it) {
+    it('should let null files pass through', async () => {
+        const file = new Vinyl({ path: 'null.md', contents: null });
         const stream = beautify();
-        let n = 0;
+        const files = [];
+        const ended = once(stream, 'end');
 
-        stream.pipe(es.through(file => {
-            should.equal(file.path, 'null.md');
-            should.equal(file.contents,  null);
-            n++;
-        }, () => {
-            should.equal(n, 1);
-            done();
-        }));
-
-        stream.write(new Vinyl({
-            path: 'null.md',
-            contents: null
-         }));
-
-        stream.end();
+        stream.on('data', output => files.push(output));
+        stream.end(file);
+        await ended;
+        assert.equal(files.length, 1);
+        assert.equal(files[0], file);
+        assert.equal(file.path, 'null.md');
+        assert.equal(file.contents, null);
     });
 
-    it('should emit error on streamed file', done => {
-        gulp.src(path.join('test', 'file.css'), { buffer: false })
-            .pipe(beautify())
-            .on('error', ({message}) => {
-                message.should.equal('Streaming not supported');
-                done();
-            });
+    it('should emit error on streamed file', async () => {
+        const stream = beautify();
+        const error = once(stream, 'error');
+        const contents = fs.createReadStream(path.join(__dirname, 'file.css'));
+
+        try {
+            stream.end(new Vinyl({ path: 'file.css', contents }));
+            const [ err ] = await error;
+
+            assert.equal(err.message, 'Streaming not supported');
+        } finally {
+            contents.destroy();
+        }
     });
 
-    it('Should handle simple style', done => {
+    it('Should handle simple style', () => {
         const input = [
             'menu { color: blue; }',
             '',
@@ -78,10 +67,11 @@ describe('gulp-cssbeautify', () => {
             'b { color: red }'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle block comments', done => {
+    it('Should handle block comments', () => {
         const input = [
             '/* line comment */',
             'navigation { color: blue }',
@@ -103,20 +93,22 @@ describe('gulp-cssbeautify', () => {
             '}'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle indentation', done => {
+    it('Should handle indentation', () => {
         const input = [
             '     navigation {',
             '    color: blue',
             '  }'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle indentation with spaces', done => {
+    it('Should handle indentation with spaces', () => {
         const input = [
             '     navigation {',
             '    color: blue',
@@ -125,10 +117,11 @@ describe('gulp-cssbeautify', () => {
         const options = {
             indent: '  ',
         };
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle indentation with tabs', done => {
+    it('Should handle indentation with tabs', () => {
         const input = [
             '     navigation {',
             '    color: blue',
@@ -137,10 +130,11 @@ describe('gulp-cssbeautify', () => {
         const options = {
             indent: '\t',
         };
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle blank lines and spaces', done => {
+    it('Should handle blank lines and spaces', () => {
         const input = [
             '/* only one blank line between */',
             'menu { color: red }',
@@ -174,19 +168,21 @@ describe('gulp-cssbeautify', () => {
             '  }'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle quoted string', done => {
+    it('Should handle quoted string', () => {
         const input = [
             'nav:after{content:\'}\'}',
             'nav:before{content:"}"}'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle selectors', done => {
+    it('Should handle selectors', () => {
         const input = [
             '* { border: 0px solid blue; }',
             'div[class="{}"] { color: red; }',
@@ -195,39 +191,43 @@ describe('gulp-cssbeautify', () => {
             '#menu, #nav, #footer { color: royalblue; }'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle empty rule', done => {
+    it('Should handle empty rule', () => {
         const input = [
             'menu{}'
         ];
         const options = {
             autosemicolon: true
         };
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle @font-face directive', done => {
+    it('Should handle @font-face directive', () => {
         const input = [
             '@font-face{ color:     black; background-color:blue}'
         ];
         const options = {
             autosemicolon: true
         };
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle @import directive', done => {
+    it('Should handle @import directive', () => {
         const input = [
             'menu{background-color:red} @import url(\'foobar.css\') screen;',
             'nav{margin:0}'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle @media directive', done => {
+    it('Should handle @media directive', () => {
         const input = [
             '@import "subs.css";',
             '@import "print-main.css" print;',
@@ -238,10 +238,11 @@ describe('gulp-cssbeautify', () => {
             'h1 {color: red; }'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle @media directive (auto-semicolon)', done => {
+    it('Should handle @media directive (auto-semicolon)', () => {
         const input = [
             '@media screen {',
             '  menu { color: navy }',
@@ -250,24 +251,45 @@ describe('gulp-cssbeautify', () => {
         const options = {
             autosemicolon: true
         };
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle url', done => {
+    it('Should handle url', () => {
         const input = [
             'menu { background-image: url(data:image/png;base64,AAAAAAA); }'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
 
-    it('Should handle animation keyframe', done => {
+    it('Should handle animation keyframe', () => {
         const input = [
             '@-webkit-keyframes anim {',
             '0% { -webkit-transform: translate3d(0px, 0px, 0px); }',
             '100% { -webkit-transform: translate3d(150px, 0px, 0px) }}'
         ];
         const options = {};
-        compare(input, options, done);
+
+        return compare(input, options);
     });
-});
+}
+
+// The compatibility jobs predate node:test. Run the same cases sequentially.
+if (Number(process.versions.node.split('.')[0]) >= 18) {
+    suite(require('node:test').test);
+} else {
+    const timeout = setTimeout(() => {
+        throw new Error('Test suite timed out');
+    }, 10000);
+    let pending = Promise.resolve();
+
+    suite((name, run) => {
+        pending = pending.then(run).then(() => console.log('ok', name));
+    });
+    pending.catch(err => {
+        console.error(err);
+        process.exitCode = 1;
+    }).finally(() => clearTimeout(timeout));
+}
