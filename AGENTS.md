@@ -6,7 +6,7 @@ Extend `test/main.js` for option and stream behavior. Check `test/file.css` befo
 
 ## Verification
 
-Use Node 24 for local checks. From the repository root, run `npm ci`, then `npm run lint` and `npm test`. The default Gulp task also starts a watcher. Use the npm scripts for one-shot checks. The legacy CI matrix in `.github/workflows/main.yml` uses older Node versions.
+Use Node 24 for local checks. From the repository root, run `npm ci`, then `npm run lint` and `npm test`. Use `node --watch test/main.js` for watch mode. The legacy CI matrix in `.github/workflows/main.yml` uses older Node versions.
 
 ## Coverage
 

@@ -96,6 +96,13 @@ Always inserts a semicolon after the last ruleset.
 
 MIT © [Jonathan Kemp](http://jonkemp.com)
 
+## Development
+
+Use Node 24 for `npm ci`, `npm run lint` and `npm test`. To watch tests, run
+`node --watch test/main.js`. Node 12, 14 and 16 run the same test cases
+sequentially without the built-in test runner. Recheck the scoped glob and
+minimatch overrides when updating c8.
+
 ## Coverage
 
 Use Node 24 with full Git history. Run `npm run coverage:gate` for a fresh
