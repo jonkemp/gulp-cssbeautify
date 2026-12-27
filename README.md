@@ -1,4 +1,4 @@
-# [gulp](https://github.com/wearefractal/gulp)-cssbeautify ![Build Status](https://github.com/jonkemp/gulp-cssbeautify/actions/workflows/main.yml/badge.svg?branch=master) [![Coverage Status](https://coveralls.io/repos/jonkemp/gulp-cssbeautify/badge.svg?branch=master&service=github)](https://coveralls.io/github/jonkemp/gulp-cssbeautify?branch=master)
+# [gulp](https://github.com/wearefractal/gulp)-cssbeautify ![Build Status](https://github.com/jonkemp/gulp-cssbeautify/actions/workflows/main.yml/badge.svg?branch=master)
 
 > [CSS Beautify](https://github.com/senchalabs/cssbeautify) automatically formats your style to be consistent and easy to read
 
@@ -95,3 +95,23 @@ Always inserts a semicolon after the last ruleset.
 ## License
 
 MIT © [Jonathan Kemp](http://jonkemp.com)
+
+## Coverage
+
+Use Node 24 with full Git history. Run `npm run coverage:gate` for a fresh
+suite and both checks, `npm run coverage` for reports alone, or
+`npm run test:coverage-gate` for policy fixtures.
+
+The inventory covers `index.js`.
+The c8 line floor is 25/27, measured using the tests from `2f43319`.
+The old nyc count was 15/16. The providers count lines differently.
+At least 80% of changed code lines must have hits. Blanks, comments and
+lines containing only grouping delimiters, commas or semicolons are excluded
+from this comparison. Zero eligible lines is N/A. Branches, statements
+and functions are informational.
+
+The Linux Node 24 job reports missed lines in the Actions summary and keeps
+`gate.json`, `coverage-final.json` and `lcov.info` for seven days.
+PRs compare with the merge base and pushes with the previous tip.
+Clean local and manual runs use the first parent. A root commit counts all
+production lines. Local edits compare with HEAD.
